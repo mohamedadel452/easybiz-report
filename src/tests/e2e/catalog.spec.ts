@@ -1,0 +1,132 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+import { encryptCatalogPayload } from '../../../scripts/build-data.mjs';
+import { createSyntheticPayload } from '../fixtures/syntheticCatalog';
+
+const TEST_USERNAME = 'admin';
+const TEST_PASSWORD = 'SyntheticE2EPassword#2026';
+
+const syntheticPayload = createSyntheticPayload();
+const syntheticEncryptedBuffer = encryptCatalogPayload(syntheticPayload, {
+  username: TEST_USERNAME,
+  password: TEST_PASSWORD,
+  iterations: 100_000,
+});
+
+test.describe('EasyBiz Portal End-to-End (Synthetic Fixture)', () => {
+  test.beforeEach(async ({ page }) => {
+    // Serve our synthetic encrypted bundle in-memory (no plaintext or real DB on disk)
+    await page.route('**/data.enc', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/octet-stream',
+        body: syntheticEncryptedBuffer,
+      });
+    });
+  });
+
+  test('blocks wrong password, unlocks on valid password, searches/filters/locks & leaks zero data to storage', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    await page.goto('./');
+    await expect(page.getByRole('heading', { name: 'بوابة EasyBiz' })).toBeVisible();
+
+    // Wrong password attempt
+    await page.fill('#auth-username', TEST_USERNAME);
+    await page.fill('#auth-password', 'WrongPasswordValue1234');
+    await page.click('button[type="submit"]');
+    await expect(page.getByRole('alert')).toContainText('غير صحيحة');
+
+    // Valid unlock
+    await page.fill('#auth-password', TEST_PASSWORD);
+    await page.click('button[type="submit"]');
+    await expect(page.getByPlaceholder(/ابحث بالاسم/)).toBeVisible();
+
+    // Default privacy: cost columns hidden from DOM
+    await expect(page.getByText('TUBBEES STRAWBERRY 50ml')).toBeVisible();
+    await expect(page.locator('text=680.00')).toHaveCount(0);
+
+    // Search via bilingual alias (لطافة)
+    const searchBox = page.getByPlaceholder(/ابحث بالاسم/);
+    await searchBox.fill('لطافة');
+    await expect(page.getByText('Lattafa Khamrah 100ml')).toBeVisible();
+    await expect(page.getByText('Assaf Wild Colt 200ml')).toHaveCount(0);
+
+    await searchBox.fill('');
+    await expect(page.getByText('Assaf Wild Colt 200ml')).toBeVisible();
+
+    // Open product drawer and toggle favorite + compare
+    await page.getByText('Lattafa Khamrah 100ml').click();
+    await expect(page.getByRole('dialog')).toContainText('6291108735411');
+    await page.getByRole('button', { name: 'إغلاق التفاصيل' }).click();
+
+    // Navigate to Overview and BI Report tabs
+    await page.getByRole('button', { name: 'نظرة عامة' }).click();
+    await expect(page.getByText('صحة المخزون')).toBeVisible();
+
+    await page.getByRole('button', { name: 'التقرير التحليلي BI' }).click();
+    await expect(
+      page.getByRole('heading', { name: /تقرير ذكاء الأعمال التنفيذي/ })
+    ).toBeVisible();
+
+    // Confirm localStorage contains zero decrypted product data
+    const storageDump = await page.evaluate(() => JSON.stringify(localStorage));
+    expect(storageDump).not.toContain('Lattafa Khamrah');
+    expect(storageDump).not.toContain('6291108735411');
+
+    // Lock clears session back to login screen
+    await page.getByRole('button', { name: /قفل/ }).click();
+    await expect(
+      page.getByRole('button', { name: /فك التشفير والدخول/ })
+    ).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('captures responsive synthetic screenshots at 360, 768, and 1440 px with zero horizontal page overflow', async ({
+    page,
+  }) => {
+    const outDir = path.resolve(process.cwd(), 'screenshots');
+    fs.mkdirSync(outDir, { recursive: true });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('./');
+    await page.screenshot({ path: path.join(outDir, '01-login-1440.png') });
+
+    await page.fill('#auth-username', TEST_USERNAME);
+    await page.fill('#auth-password', TEST_PASSWORD);
+    await page.click('button[type="submit"]');
+    await expect(page.getByText('Lattafa Khamrah 100ml')).toBeVisible();
+
+    for (const width of [1440, 768, 360]) {
+      const height = width === 360 ? 800 : width === 768 ? 1024 : 900;
+      await page.setViewportSize({ width, height });
+      if (width === 360) {
+        await page.getByRole('button', { name: 'عرض كبطاقات' }).click();
+      }
+      await page.waitForTimeout(250);
+
+      // Verify document doesn't horizontally overflow viewport
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 2
+      );
+      expect(hasOverflow).toBe(false);
+
+      await page.screenshot({
+        path: path.join(outDir, `02-catalog-${width}.png`),
+      });
+    }
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('button', { name: 'نظرة عامة' }).first().click();
+    await expect(page.getByText('صحة المخزون')).toBeVisible();
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(outDir, '03-overview-1440.png') });
+  });
+});

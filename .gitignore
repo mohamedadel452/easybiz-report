@@ -1,0 +1,38 @@
+# Logs & OS
+logs
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Dependencies & Build
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Environment & Secrets (NEVER commit passwords or DB backups)
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-*
+!src/tests/fixtures/**
+
+# Unencrypted data dumps
+data.json
+catalog.json
+public/*.json
+raw_export/
+tmp/
+.cache/
+
+# Test caches
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
