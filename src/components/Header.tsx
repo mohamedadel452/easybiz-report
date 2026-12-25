@@ -52,8 +52,10 @@ export function Header({ activeSection, onSelectSection }: HeaderProps) {
     ? NAV_ITEMS
     : NAV_ITEMS.filter((item) => item.id !== 'bi-report');
 
-  const daysOld = formatDaysOld(payload?.meta.dataThrough ?? payload?.meta.generatedAt ?? null);
-  const isStale = daysOld !== null && daysOld > 7;
+  const uploadDate = payload?.meta.generatedAt ?? null;
+  const lastInvoiceDate = payload?.meta.dataThrough ?? null;
+  const uploadDaysOld = formatDaysOld(uploadDate ?? lastInvoiceDate);
+  const isStale = uploadDaysOld !== null && uploadDaysOld > 7;
 
   return (
     <>
@@ -68,18 +70,25 @@ export function Header({ activeSection, onSelectSection }: HeaderProps) {
                 <span className="truncate text-sm font-bold sm:text-base">
                   <bdi dir="auto">{portalConfig.portalTitle}</bdi>
                 </span>
-                {payload?.meta.dataThrough && (
+                {uploadDate && (
                   <span className="hidden whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300 xl:inline-flex">
-                    بيانات حتى <bdi dir="ltr" className="mr-1 num-tabular">{formatShortDate(payload.meta.dataThrough)}</bdi>
+                    آخر رفع{' '}
+                    <bdi dir="ltr" className="mx-1 num-tabular">{formatShortDate(uploadDate)}</bdi>
+                    {lastInvoiceDate ? (
+                      <>
+                        • آخر فاتورة{' '}
+                        <bdi dir="ltr" className="mr-1 num-tabular">{formatShortDate(lastInvoiceDate)}</bdi>
+                      </>
+                    ) : null}
                   </span>
                 )}
               </div>
               <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                 <span className="hidden sm:inline">للقراءة فقط • </span>
                 <span className="num-tabular">{payload?.meta.totalProducts ?? 0}</span> منتج
-                {payload?.meta.dataThrough ? (
+                {uploadDate ? (
                   <span className="xl:hidden">
-                    {' '}• <bdi dir="ltr" className="num-tabular">{formatShortDate(payload.meta.dataThrough)}</bdi>
+                    {' '}• رفع <bdi dir="ltr" className="num-tabular">{formatShortDate(uploadDate)}</bdi>
                   </span>
                 ) : null}
               </p>
@@ -184,7 +193,7 @@ export function Header({ activeSection, onSelectSection }: HeaderProps) {
 
         {isStale && (
           <div className="border-t border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
-            تنبيه: آخر تحديث للبيانات كان منذ <span className="num-tabular font-bold">{daysOld}</span> يومًا — يُنصح بتشغيل التحديث اليدوي لرفع نسخة أحدث من قاعدة البيانات.
+            تنبيه: آخر رفع للكتالوج كان منذ <span className="num-tabular font-bold">{uploadDaysOld}</span> يومًا — يُنصح بتحديث البوابة من داخل EasyBiz.
           </div>
         )}
       </header>
