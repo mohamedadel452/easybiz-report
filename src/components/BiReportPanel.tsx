@@ -116,7 +116,7 @@ export function BiReportPanel() {
             key={reloadNonce}
             title="تقرير ذكاء الأعمال التنفيذي EasyBiz"
             src={reportUrl}
-            className="h-[78vh] w-full border-0 bg-white"
+            className="h-[calc(100dvh-230px)] min-h-[500px] w-full border-0 bg-white sm:h-[78vh]"
           />
         </div>
       )}

@@ -107,10 +107,12 @@ test.describe('EasyBiz Portal End-to-End (Synthetic Fixture)', () => {
     for (const width of [1440, 768, 360]) {
       const height = width === 360 ? 800 : width === 768 ? 1024 : 900;
       await page.setViewportSize({ width, height });
-      if (width === 360) {
-        await page.getByRole('button', { name: 'عرض كبطاقات' }).click();
-      }
       await page.waitForTimeout(250);
+
+      // On 360px mobile, Cards view activates automatically & all 6 bottom tabs including طباعة are visible
+      if (width === 360) {
+        await expect(page.getByRole('navigation', { name: 'شريط التنقل للهاتف' }).getByText('طباعة')).toBeVisible();
+      }
 
       // Verify document doesn't horizontally overflow viewport
       const hasOverflow = await page.evaluate(
@@ -122,6 +124,14 @@ test.describe('EasyBiz Portal End-to-End (Synthetic Fixture)', () => {
         path: path.join(outDir, `02-catalog-${width}.png`),
       });
     }
+
+    // Also test mobile Filter drawer & BI report framing at 360px
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByRole('button', { name: 'الفلاتر' }).click();
+    await expect(page.getByRole('dialog', { name: 'فلاتر البحث' })).toBeVisible();
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(outDir, '04-mobile-filters-360.png') });
+    await page.getByRole('button', { name: 'إغلاق الفلاتر' }).click();
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('button', { name: 'نظرة عامة' }).first().click();

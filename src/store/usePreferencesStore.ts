@@ -69,6 +69,7 @@ interface PreferencesState {
   theme: 'light' | 'dark';
   hideCostAndMargin: boolean;
   viewMode: ViewMode;
+  hasChosenViewMode: boolean;
   columnOrder: ColumnKey[];
   visibleColumns: Record<ColumnKey, boolean>;
   columnSizing: Record<string, number>;
@@ -79,7 +80,7 @@ interface PreferencesState {
 
   setTheme: (theme: 'light' | 'dark') => void;
   toggleHideCostAndMargin: () => void;
-  setViewMode: (mode: ViewMode) => void;
+  setViewMode: (mode: ViewMode, explicit?: boolean) => void;
   toggleColumnVisibility: (key: ColumnKey) => void;
   moveColumn: (key: ColumnKey, dir: 'up' | 'down') => void;
   setColumnSizing: (sizing: Record<string, number>) => void;
@@ -98,6 +99,7 @@ export const usePreferencesStore = create<PreferencesState>()(
       theme: 'light',
       hideCostAndMargin: true, // Safe default: hidden until explicitly shown
       viewMode: 'table',
+      hasChosenViewMode: false,
       columnOrder: ALL_COLUMN_ORDER,
       visibleColumns: DEFAULT_VISIBLE_COLUMNS,
       columnSizing: {},
@@ -109,7 +111,8 @@ export const usePreferencesStore = create<PreferencesState>()(
       setTheme: (theme) => set({ theme }),
       toggleHideCostAndMargin: () =>
         set((s) => ({ hideCostAndMargin: !s.hideCostAndMargin })),
-      setViewMode: (viewMode) => set({ viewMode }),
+      setViewMode: (viewMode, explicit = true) =>
+        set({ viewMode, hasChosenViewMode: explicit }),
       toggleColumnVisibility: (key) =>
         set((s) => ({
           visibleColumns: {

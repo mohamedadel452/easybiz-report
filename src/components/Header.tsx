@@ -51,9 +51,9 @@ export function Header({ activeSection, onSelectSection }: HeaderProps) {
 
   return (
     <>
-      <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
+      <header className="no-print relative z-30 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 font-bold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
               EB
             </div>
@@ -69,7 +69,13 @@ export function Header({ activeSection, onSelectSection }: HeaderProps) {
                 )}
               </div>
               <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                للقراءة فقط • <span className="num-tabular">{payload?.meta.totalProducts ?? 0}</span> منتج
+                <span className="hidden sm:inline">للقراءة فقط • </span>
+                <span className="num-tabular">{payload?.meta.totalProducts ?? 0}</span> منتج
+                {payload?.meta.dataThrough ? (
+                  <span className="xl:hidden">
+                    {' '}• <bdi dir="ltr" className="num-tabular">{formatShortDate(payload.meta.dataThrough)}</bdi>
+                  </span>
+                ) : null}
               </p>
             </div>
           </div>
@@ -128,17 +134,18 @@ export function Header({ activeSection, onSelectSection }: HeaderProps) {
                   ? 'إظهار أسعار التكلفة والربح'
                   : 'إخفاء أسعار التكلفة والربح'
               }
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-semibold transition sm:gap-1.5 sm:px-2.5 sm:text-xs ${
                 hideCostAndMargin
                   ? 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                   : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200'
               }`}
             >
               {hideCostAndMargin ? (
-                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                <EyeOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               ) : (
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               )}
+              <span className="sm:hidden">التكلفة</span>
               <span className="hidden sm:inline">
                 {hideCostAndMargin ? 'إظهار التكلفة' : 'التكلفة ظاهرة'}
               </span>
@@ -176,27 +183,40 @@ export function Header({ activeSection, onSelectSection }: HeaderProps) {
         )}
       </header>
 
-      {/* Mobile & Tablet Bottom Tab Bar */}
+      {/* Mobile & Tablet Bottom Tab Bar (all 6 tabs visible + badges + safe-area) */}
       <nav
         aria-label="شريط التنقل للهاتف"
-        className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-slate-200 bg-white/95 px-1 py-1.5 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95 lg:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-slate-200 bg-white/95 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95 lg:hidden"
       >
-        {NAV_ITEMS.slice(0, 5).map((item) => {
+        {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
+          const badge =
+            item.id === 'favorites'
+              ? favoriteIds.length
+              : item.id === 'compare'
+              ? compareIds.length
+              : 0;
           return (
             <button
               key={item.id}
               type="button"
               onClick={() => onSelectSection(item.id)}
-              className={`flex flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-[10px] font-semibold ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-[10px] font-semibold ${
                 isActive
-                  ? 'text-amber-700 dark:text-amber-300'
+                  ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              <span>{item.shortLabel}</span>
+              <div className="relative">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                {badge > 0 && (
+                  <span className="num-tabular absolute -top-1.5 -left-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-600 px-1 text-[9px] font-bold text-white">
+                    {badge}
+                  </span>
+                )}
+              </div>
+              <span className="truncate max-w-full">{item.shortLabel}</span>
             </button>
           );
         })}

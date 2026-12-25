@@ -46,9 +46,23 @@ export function App() {
     theme,
     hideCostAndMargin,
     viewMode: prefViewMode,
+    hasChosenViewMode,
     setViewMode: setPrefViewMode,
     favoriteIds,
   } = usePreferencesStore();
+
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsMobileViewport(window.innerWidth < 768);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const effectiveViewMode: ViewMode =
+    !hasChosenViewMode && isMobileViewport ? 'cards' : prefViewMode;
 
   const initialHash = useMemo(() => parseHashState(window.location.hash), []);
   const [section, setSection] = useState<AppSection>(initialHash.section);
@@ -100,12 +114,12 @@ export function App() {
       section,
       filters,
       sortRules,
-      viewMode: prefViewMode,
+      viewMode: effectiveViewMode,
     });
     if (window.location.hash !== nextHash) {
       window.history.replaceState(null, '', nextHash);
     }
-  }, [section, filters, sortRules, prefViewMode]);
+  }, [section, filters, sortRules, effectiveViewMode]);
 
   // Listen to browser back/forward hash navigation
   useEffect(() => {
@@ -114,7 +128,7 @@ export function App() {
       setSection(parsed.section);
       setFilters(parsed.filters);
       setSortRules(parsed.sortRules);
-      if (parsed.viewMode) setPrefViewMode(parsed.viewMode);
+      if (parsed.viewMode) setPrefViewMode(parsed.viewMode, true);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -244,7 +258,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20 text-slate-900 dark:bg-slate-950 dark:text-slate-100 md:pb-8">
+    <div className="min-h-screen bg-slate-50 pb-24 text-slate-900 dark:bg-slate-950 dark:text-slate-100 lg:pb-8">
       <Header activeSection={section} onSelectSection={setSection} />
 
       <main className="mx-auto max-w-[1440px] px-3 py-4 sm:px-6 sm:py-6">
@@ -271,7 +285,7 @@ export function App() {
         {(section === 'catalog' || section === 'favorites') && (
           <div className="space-y-4">
             {/* Sticky Search + Toolbar */}
-            <div className="sticky top-[57px] z-20 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xs backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
+            <div className="sticky top-0 z-20 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xs backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-[200px] flex-1">
                   <Search
@@ -285,7 +299,7 @@ export function App() {
                     onChange={(e) =>
                       setFilters({ ...filters, query: e.target.value })
                     }
-                    placeholder="ابحث بالاسم، الماركة (لطافة / Lattafa)، أو امسح الباركود... (/)"
+                    placeholder="ابحث بالاسم، الماركة، أو الباركود..."
                     className="w-full rounded-xl border border-slate-300 bg-white py-2 pr-9 pl-9 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-950"
                   />
                   {filters.query && (
@@ -322,9 +336,9 @@ export function App() {
                   <button
                     type="button"
                     aria-label="عرض كجدول"
-                    onClick={() => setPrefViewMode('table')}
+                    onClick={() => setPrefViewMode('table', true)}
                     className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                      prefViewMode === 'table'
+                      effectiveViewMode === 'table'
                         ? 'bg-amber-600 text-white'
                         : 'text-slate-600 dark:text-slate-300'
                     }`}
@@ -334,9 +348,9 @@ export function App() {
                   <button
                     type="button"
                     aria-label="عرض كبطاقات"
-                    onClick={() => setPrefViewMode('cards')}
+                    onClick={() => setPrefViewMode('cards', true)}
                     className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
-                      prefViewMode === 'cards'
+                      effectiveViewMode === 'cards'
                         ? 'bg-amber-600 text-white'
                         : 'text-slate-600 dark:text-slate-300'
                     }`}
@@ -378,7 +392,7 @@ export function App() {
               <FilterSidebar
                 filters={filters}
                 sortRules={sortRules}
-                viewMode={prefViewMode}
+                viewMode={effectiveViewMode}
                 categories={payload.meta.categories}
                 brands={payload.meta.brands}
                 categoryBrandOverlapRatio={payload.meta.categoryBrandOverlapRatio}
@@ -389,7 +403,7 @@ export function App() {
               />
 
               <div className="min-w-0 flex-1">
-                {prefViewMode === 'table' ? (
+                {effectiveViewMode === 'table' ? (
                   <ProductTable
                     products={results}
                     sortRules={sortRules}

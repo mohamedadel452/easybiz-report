@@ -387,7 +387,7 @@ export function ProductTable({
           </button>
 
           {customizeOpen && (
-            <div className="absolute left-0 top-10 z-30 w-72 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+            <div className="fixed inset-x-3 top-28 z-40 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:absolute sm:inset-x-auto sm:left-0 sm:top-10 sm:w-72">
               <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
                 <span className="font-bold text-slate-800 dark:text-slate-100">
                   تخصيص الأعمدة
@@ -487,7 +487,7 @@ export function ProductTable({
                     style={{ width: header.getSize() }}
                     className={`relative flex shrink-0 select-none items-center justify-between gap-1 border-l border-slate-200/70 px-3 py-3 dark:border-slate-800 ${
                       isPinned
-                        ? 'sticky right-0 z-20 bg-slate-100 dark:bg-slate-900'
+                        ? 'md:sticky md:right-0 md:z-20 bg-slate-100 dark:bg-slate-900'
                         : ''
                     }`}
                   >
@@ -582,7 +582,7 @@ export function ProductTable({
                           style={{ width: cell.column.getSize() }}
                           className={`flex h-full shrink-0 items-center truncate border-l border-slate-100 px-3 dark:border-slate-800/60 ${
                             isPinned
-                              ? 'sticky right-0 z-10 bg-white dark:bg-slate-900'
+                              ? 'md:sticky md:right-0 md:z-10 bg-white dark:bg-slate-900'
                               : ''
                           }`}
                         >
