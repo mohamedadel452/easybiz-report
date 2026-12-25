@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "data": "node scripts/build-data.mjs",
-    "sync-report": "node scripts/sync-bi-report.mjs"
+    "sync-report": "node scripts/sync-bi-report.mjs",
+    "publish": "node scripts/publish-portal.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.2.5",

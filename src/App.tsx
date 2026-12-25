@@ -28,6 +28,7 @@ import {
   type AppSection,
 } from './lib/urlState';
 import { AUTO_LOCK_MS, useAuthStore } from './store/useAuthStore';
+import { usePortalConfigStore } from './store/usePortalConfigStore';
 import { usePreferencesStore } from './store/usePreferencesStore';
 import {
   DEFAULT_FILTERS,
@@ -42,6 +43,11 @@ import { searchWorkerClient } from './workers/searchClient';
 export function App() {
   const { isUnlocked, payload, lastActivityAt, lock, touchActivity } =
     useAuthStore();
+  const loadPortalConfig = usePortalConfigStore((s) => s.loadConfig);
+
+  useEffect(() => {
+    void loadPortalConfig();
+  }, [loadPortalConfig]);
   const {
     theme,
     hideCostAndMargin,

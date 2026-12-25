@@ -26,6 +26,8 @@ dist-ssr/
 data.json
 catalog.json
 public/*.json
+!public/portal.config.json
+*.local.json
 raw_export/
 tmp/
 .cache/

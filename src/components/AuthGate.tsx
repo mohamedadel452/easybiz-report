@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { DecryptStage } from '../crypto/decrypt';
 import { useAuthStore } from '../store/useAuthStore';
+import { usePortalConfigStore } from '../store/usePortalConfigStore';
 import { usePreferencesStore } from '../store/usePreferencesStore';
 
 const STAGE_LABEL: Record<DecryptStage, string> = {
@@ -27,6 +28,7 @@ export function AuthGate() {
 
   const { isDecrypting, decryptStage, errorMessage, unlock, clearError } =
     useAuthStore();
+  const portalConfig = usePortalConfigStore((s) => s.config);
   const { theme, setTheme } = usePreferencesStore();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -45,9 +47,11 @@ export function AuthGate() {
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight">بوابة EasyBiz</h1>
+              <h1 className="text-xl font-bold tracking-tight">
+                <bdi dir="auto">{portalConfig.portalTitle}</bdi>
+              </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                الكتالوج المشفر + التقرير التحليلي التنفيذي
+                <bdi dir="auto">{portalConfig.portalSubtitle}</bdi>
               </p>
             </div>
           </div>

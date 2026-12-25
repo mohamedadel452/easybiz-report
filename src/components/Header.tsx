@@ -14,6 +14,7 @@ import {
 import type { AppSection } from '../lib/urlState';
 import { formatDaysOld, formatShortDate } from '../lib/format';
 import { useAuthStore } from '../store/useAuthStore';
+import { usePortalConfigStore } from '../store/usePortalConfigStore';
 import { usePreferencesStore } from '../store/usePreferencesStore';
 
 interface HeaderProps {
@@ -37,6 +38,7 @@ const NAV_ITEMS: Array<{
 
 export function Header({ activeSection, onSelectSection }: HeaderProps) {
   const { payload, lock } = useAuthStore();
+  const portalConfig = usePortalConfigStore((s) => s.config);
   const {
     theme,
     setTheme,
@@ -45,6 +47,10 @@ export function Header({ activeSection, onSelectSection }: HeaderProps) {
     favoriteIds,
     compareIds,
   } = usePreferencesStore();
+
+  const visibleNavItems = portalConfig.enableBiReport
+    ? NAV_ITEMS
+    : NAV_ITEMS.filter((item) => item.id !== 'bi-report');
 
   const daysOld = formatDaysOld(payload?.meta.dataThrough ?? payload?.meta.generatedAt ?? null);
   const isStale = daysOld !== null && daysOld > 7;
@@ -55,12 +61,12 @@ export function Header({ activeSection, onSelectSection }: HeaderProps) {
         <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 font-bold text-amber-700 dark:bg-amber-400/15 dark:text-amber-300">
-              EB
+              {portalConfig.badgeText}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="truncate text-sm font-bold sm:text-base">
-                  بوابة EasyBiz
+                  <bdi dir="auto">{portalConfig.portalTitle}</bdi>
                 </span>
                 {payload?.meta.dataThrough && (
                   <span className="hidden whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300 xl:inline-flex">
@@ -85,7 +91,7 @@ export function Header({ activeSection, onSelectSection }: HeaderProps) {
             aria-label="التنقل الرئيسي"
             className="hidden items-center gap-1 lg:flex"
           >
-            {NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeSection === item.id;
               const badge =
@@ -186,9 +192,11 @@ export function Header({ activeSection, onSelectSection }: HeaderProps) {
       {/* Mobile & Tablet Bottom Tab Bar (all 6 tabs visible + badges + safe-area) */}
       <nav
         aria-label="شريط التنقل للهاتف"
-        className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-slate-200 bg-white/95 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95 lg:hidden"
+        className={`no-print fixed inset-x-0 bottom-0 z-30 grid ${
+          visibleNavItems.length === 5 ? 'grid-cols-5' : 'grid-cols-6'
+        } border-t border-slate-200 bg-white/95 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95 lg:hidden`}
       >
-        {NAV_ITEMS.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
           const badge =
