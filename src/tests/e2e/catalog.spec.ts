@@ -136,6 +136,24 @@ test.describe('EasyBiz Portal End-to-End (Synthetic Fixture)', () => {
     await page.screenshot({ path: path.join(outDir, '04-mobile-filters-360.png') });
     await page.getByRole('button', { name: 'إغلاق الفلاتر' }).click();
 
+    // Test mobile Column Customizer (عرض كجدول -> الأعمدة والتخصيص -> close via button, 'تم', and Escape)
+    await page.getByRole('button', { name: 'عرض كجدول' }).click();
+    const colBtn = page.getByRole('button', { name: 'الأعمدة والتخصيص' });
+    await expect(colBtn).toBeVisible();
+    await colBtn.click();
+    const colDialog = page.getByRole('dialog', { name: 'تخصيص الأعمدة' });
+    await expect(colDialog).toBeVisible();
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(outDir, '05-mobile-columns-360.png') });
+    await page.getByRole('button', { name: 'إغلاق تخصيص الأعمدة' }).click();
+    await expect(colDialog).toBeHidden();
+    await colBtn.click();
+    await page.getByRole('button', { name: 'تم' }).click();
+    await expect(colDialog).toBeHidden();
+    await colBtn.click();
+    await page.keyboard.press('Escape');
+    await expect(colDialog).toBeHidden();
+
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('button', { name: 'نظرة عامة' }).first().click();
     await expect(page.getByText('صحة المخزون')).toBeVisible();

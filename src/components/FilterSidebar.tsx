@@ -364,6 +364,9 @@ export function FilterSidebar({
           role="dialog"
           aria-modal="true"
           aria-label="فلاتر البحث"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onCloseMobile();
+          }}
           className="fixed inset-0 z-50 flex justify-end bg-slate-950/60 backdrop-blur-xs lg:hidden"
         >
           <div className="h-full w-80 max-w-full overflow-y-auto bg-white p-5 shadow-xl dark:bg-slate-900">
