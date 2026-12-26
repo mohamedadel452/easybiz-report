@@ -74,6 +74,9 @@ test.describe('EasyBiz Portal End-to-End (Synthetic Fixture)', () => {
     await expect(
       page.getByRole('heading', { name: /تقرير ذكاء الأعمال التنفيذي/ })
     ).toBeVisible();
+    await expect(
+      page.locator('iframe[title*="تقرير ذكاء الأعمال"]')
+    ).toHaveAttribute('src', /bi-report\.html\?v=2026-12-24/);
 
     // Confirm localStorage contains zero decrypted product data
     const storageDump = await page.evaluate(() => JSON.stringify(localStorage));

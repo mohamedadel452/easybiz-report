@@ -5,6 +5,7 @@ import {
   RefreshCw,
   Terminal,
 } from 'lucide-react';
+import { useAuthStore } from '../store/useAuthStore';
 
 function getBiReportUrl(): string {
   const base = import.meta.env.BASE_URL || '/';
@@ -13,15 +14,18 @@ function getBiReportUrl(): string {
 
 export function BiReportPanel() {
   const reportUrl = getBiReportUrl();
+  const generatedAt = useAuthStore((s) => s.payload?.meta.generatedAt || '');
   const [status, setStatus] = useState<'checking' | 'ready' | 'missing'>('checking');
   const [reloadNonce, setReloadNonce] = useState(0);
   const [showUpdateGuide, setShowUpdateGuide] = useState(false);
+
+  const versionedUrl = `${reportUrl}?v=${encodeURIComponent(generatedAt || 'latest')}&r=${reloadNonce}`;
 
   useEffect(() => {
     let active = true;
     setStatus('checking');
 
-    fetch(reportUrl, { method: 'HEAD', cache: 'no-store' })
+    fetch(versionedUrl, { method: 'HEAD', cache: 'no-store' })
       .then((res) => {
         if (!active) return;
         setStatus(res.ok ? 'ready' : 'missing');
@@ -34,7 +38,7 @@ export function BiReportPanel() {
     return () => {
       active = false;
     };
-  }, [reportUrl, reloadNonce]);
+  }, [versionedUrl]);
 
   return (
     <div className="space-y-3">
@@ -69,7 +73,7 @@ export function BiReportPanel() {
 
           {status === 'ready' && (
             <a
-              href={reportUrl}
+              href={versionedUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
@@ -113,9 +117,9 @@ export function BiReportPanel() {
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
           <iframe
-            key={reloadNonce}
+            key={versionedUrl}
             title="تقرير ذكاء الأعمال التنفيذي EasyBiz"
-            src={reportUrl}
+            src={versionedUrl}
             className="h-[calc(100dvh-230px)] min-h-[500px] w-full border-0 bg-white sm:h-[78vh]"
           />
         </div>
