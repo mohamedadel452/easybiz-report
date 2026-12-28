@@ -28,6 +28,27 @@ export const ProductRecordSchema = z.object({
 
 export type ProductRecord = z.infer<typeof ProductRecordSchema>;
 
+export const StockInCategorySchema = z.object({
+  category: z.string(),
+  units: z.number(),
+  costValue: z.number(),
+  retailValue: z.number(),
+});
+
+export type StockInCategory = z.infer<typeof StockInCategorySchema>;
+
+export const StockInMonthSchema = z.object({
+  month: z.string(),
+  receiptCount: z.number().int().nonnegative(),
+  distinctProducts: z.number().int().nonnegative(),
+  units: z.number(),
+  costValue: z.number(),
+  retailValue: z.number(),
+  byCategory: z.array(StockInCategorySchema).optional(),
+});
+
+export type StockInMonth = z.infer<typeof StockInMonthSchema>;
+
 export const CatalogMetaSchema = z.object({
   version: z.literal(1),
   generatedAt: z.string(),
@@ -41,6 +62,7 @@ export const CatalogMetaSchema = z.object({
   brands: z.array(z.string()),
   categoryBrandOverlapRatio: z.number().min(0).max(1),
   hasBiReport: z.boolean().optional(),
+  stockInMonthly: z.array(StockInMonthSchema).optional(),
 });
 
 export type CatalogMeta = z.infer<typeof CatalogMetaSchema>;

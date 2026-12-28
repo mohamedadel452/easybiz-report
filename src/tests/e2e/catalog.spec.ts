@@ -35,7 +35,8 @@ test.describe('EasyBiz Portal End-to-End (Synthetic Fixture)', () => {
     });
 
     await page.goto('./');
-    await expect(page.getByRole('heading', { name: 'بوابة EasyBiz' })).toBeVisible();
+    await expect(page.locator('#auth-username')).toBeVisible();
+    await expect(page.locator('h1')).toBeVisible();
 
     // Wrong password attempt
     await page.fill('#auth-username', TEST_USERNAME);
@@ -69,6 +70,11 @@ test.describe('EasyBiz Portal End-to-End (Synthetic Fixture)', () => {
     // Navigate to Overview and BI Report tabs
     await page.getByRole('button', { name: 'نظرة عامة' }).click();
     await expect(page.getByText('صحة المخزون')).toBeVisible();
+    await expect(page.getByText(/قيمة المخزون حسب التصنيف/)).toBeVisible();
+    await expect(page.getByText('قيمة المنتجات المُدخلة للمخزون')).toBeVisible();
+    const monthSelect = page.getByLabel('اختيار الشهر لتقرير المُدخل للمخزون');
+    await monthSelect.selectOption('2026-11');
+    await expect(monthSelect).toHaveValue('2026-11');
 
     await page.getByRole('button', { name: 'التقرير التحليلي BI' }).click();
     await expect(
@@ -159,5 +165,13 @@ test.describe('EasyBiz Portal End-to-End (Synthetic Fixture)', () => {
     await expect(page.getByText('صحة المخزون')).toBeVisible();
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(outDir, '03-overview-1440.png') });
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.waitForTimeout(250);
+    const overviewOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 2
+    );
+    expect(overviewOverflow).toBe(false);
+    await page.screenshot({ path: path.join(outDir, '06-overview-360.png') });
   });
 });

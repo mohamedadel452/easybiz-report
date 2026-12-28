@@ -147,6 +147,15 @@ export function createSyntheticSqliteDb(targetDbPath: string): void {
         total_price REAL NOT NULL,
         unit_cost REAL
       );
+      CREATE TABLE inventory_transactions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        document_id INTEGER,
+        product_id INTEGER NOT NULL,
+        type TEXT,
+        quantity INTEGER NOT NULL,
+        unit_cost REAL DEFAULT 0,
+        date TEXT NOT NULL
+      );
       -- Sensitive tables that MUST NEVER be extracted into the encrypted catalog
       CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password_hash TEXT);
       CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT, phone TEXT, address TEXT);
@@ -220,6 +229,15 @@ export function createSyntheticSqliteDb(targetDbPath: string): void {
     invoiceId++;
     insertInvoice.run(invoiceId, 'INV-DRAFT', 99999, 99999, 'مسودة', '2026-12-22');
     insertItem.run(invoiceId, 1, 500, 450, 225000, 290);
+
+    // Add inventory_transactions: inbound stock-in across two months + outbound (must be excluded)
+    const insertTx = db.prepare(
+      `INSERT INTO inventory_transactions (document_id, product_id, type, quantity, unit_cost, date)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    );
+    insertTx.run(201, 1, 'إذن إضافة وارد 📥', 10, 290, '2026-11-12');
+    insertTx.run(202, 2, 'إضافة', 5, 680, '2026-12-10');
+    insertTx.run(203, 1, 'إذن صرف/تالف 📤', 4, 290, '2026-12-11');
   } finally {
     db.close();
   }
@@ -240,6 +258,26 @@ export function createSyntheticPayload(): CatalogPayload {
       brands: ['AL MAS PARFUME', 'إبراق', 'عساف', 'لطافة'],
       categoryBrandOverlapRatio: 0.25,
       hasBiReport: true,
+      stockInMonthly: [
+        {
+          month: '2026-12',
+          receiptCount: 1,
+          distinctProducts: 1,
+          units: 5,
+          costValue: 3400,
+          retailValue: 4900,
+          byCategory: [{ category: 'عطور شرقية', units: 5, costValue: 3400, retailValue: 4900 }],
+        },
+        {
+          month: '2026-11',
+          receiptCount: 1,
+          distinctProducts: 1,
+          units: 10,
+          costValue: 2900,
+          retailValue: 4500,
+          byCategory: [{ category: 'AL MAS PARFUME', units: 10, costValue: 2900, retailValue: 4500 }],
+        },
+      ],
     },
     products: [
       {

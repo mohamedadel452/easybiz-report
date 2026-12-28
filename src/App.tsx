@@ -227,12 +227,14 @@ export function App() {
 
   const handleJumpToFilter = useCallback(
     (patch: {
+      category?: string;
       brand?: string;
       stockStatus?: StockStatus;
       needsReview?: boolean;
     }) => {
       setFilters({
         ...DEFAULT_FILTERS,
+        categories: patch.category ? [patch.category] : [],
         brands: patch.brand ? [patch.brand] : [],
         stockStatuses: patch.stockStatus ? [patch.stockStatus] : [],
         onlyNeedsReview: Boolean(patch.needsReview),

@@ -151,6 +151,72 @@ export function extractCatalogFromSqlite(dbPath, options = {}) {
       }
     }
 
+    const stockInMonthly = [];
+    if (tables.has('inventory_transactions')) {
+      const txCatRows = db
+        .prepare(
+          `SELECT strftime('%Y-%m', t.date) AS ym,
+                  COALESCE(NULLIF(TRIM(p.category), ''), NULLIF(TRIM(p.brand), ''), 'غير مصنف') AS cat,
+                  COALESCE(SUM(t.quantity), 0) AS units,
+                  COALESCE(SUM(t.quantity * CASE WHEN COALESCE(t.unit_cost, 0) > 0 THEN t.unit_cost ELSE COALESCE(p.cost_price, 0) END), 0) AS cost_val,
+                  COALESCE(SUM(t.quantity * COALESCE(p.base_price, 0)), 0) AS retail_val
+           FROM inventory_transactions t
+           LEFT JOIN products p ON p.id = t.product_id
+           WHERE t.quantity > 0
+             AND COALESCE(t.type, '') NOT LIKE '%صرف%'
+             AND COALESCE(t.type, '') NOT LIKE '%تالف%'
+             AND t.date IS NOT NULL
+           GROUP BY ym, cat
+           HAVING ym IS NOT NULL
+           ORDER BY ym DESC, cost_val DESC`
+        )
+        .all();
+
+      const txMonRows = db
+        .prepare(
+          `SELECT strftime('%Y-%m', t.date) AS ym,
+                  COUNT(*) AS receipt_count,
+                  COUNT(DISTINCT t.product_id) AS distinct_products,
+                  COALESCE(SUM(t.quantity), 0) AS units,
+                  COALESCE(SUM(t.quantity * CASE WHEN COALESCE(t.unit_cost, 0) > 0 THEN t.unit_cost ELSE COALESCE(p.cost_price, 0) END), 0) AS cost_val,
+                  COALESCE(SUM(t.quantity * COALESCE(p.base_price, 0)), 0) AS retail_val
+           FROM inventory_transactions t
+           LEFT JOIN products p ON p.id = t.product_id
+           WHERE t.quantity > 0
+             AND COALESCE(t.type, '') NOT LIKE '%صرف%'
+             AND COALESCE(t.type, '') NOT LIKE '%تالف%'
+             AND t.date IS NOT NULL
+           GROUP BY ym
+           HAVING ym IS NOT NULL
+           ORDER BY ym DESC`
+        )
+        .all();
+
+      const catsByYm = new Map();
+      for (const cr of txCatRows) {
+        const ym = String(cr.ym);
+        if (!catsByYm.has(ym)) catsByYm.set(ym, []);
+        catsByYm.get(ym).push({
+          category: String(cr.cat),
+          units: Number((Number(cr.units) || 0).toFixed(2)),
+          costValue: Number((Number(cr.cost_val) || 0).toFixed(2)),
+          retailValue: Number((Number(cr.retail_val) || 0).toFixed(2)),
+        });
+      }
+      for (const mr of txMonRows) {
+        const ym = String(mr.ym);
+        stockInMonthly.push({
+          month: ym,
+          receiptCount: Number(mr.receipt_count) || 0,
+          distinctProducts: Number(mr.distinct_products) || 0,
+          units: Number((Number(mr.units) || 0).toFixed(2)),
+          costValue: Number((Number(mr.cost_val) || 0).toFixed(2)),
+          retailValue: Number((Number(mr.retail_val) || 0).toFixed(2)),
+          byCategory: (catsByYm.get(ym) || []).slice(0, 15),
+        });
+      }
+    }
+
     const categoriesSet = new Set();
     const brandsSet = new Set();
     let sameBrandCatCount = 0;
@@ -252,6 +318,7 @@ export function extractCatalogFromSqlite(dbPath, options = {}) {
         brands,
         categoryBrandOverlapRatio: overlapRatio,
         hasBiReport: Boolean(options.hasBiReport),
+        stockInMonthly,
       },
       products,
     };

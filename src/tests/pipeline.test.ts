@@ -51,6 +51,16 @@ describe('SQLite allowlist extractor & encryption pipeline', () => {
     const bad = parsed.products.find((p) => p.id === 5);
     expect(bad?.needsReview).toBe(true);
     expect(bad?.reviewReasons.length).toBeGreaterThanOrEqual(2);
+
+    // Confirm monthly stock-in aggregates ignore outbound 'إذن صرف/تالف 📤'
+    const sim = parsed.meta.stockInMonthly ?? [];
+    expect(sim.length).toBe(2);
+    expect(sim[0]?.month).toBe('2026-12');
+    expect(sim[0]?.units).toBe(5);
+    expect(sim[0]?.costValue).toBe(3400);
+    expect(sim[1]?.month).toBe('2026-11');
+    expect(sim[1]?.units).toBe(10);
+    expect(sim[1]?.costValue).toBe(2900);
   });
 
   it('encrypts with PBKDF2-SHA256 + AES-256-GCM and rejects wrong password or tampered header', () => {
